@@ -1,259 +1,1847 @@
-#!/usr/bin/env node
-/**
- * TOMORO COFFEE - Advanced Version with SMS & WhatsApp
- * Optimized for Termux
- */
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tomoro Coffee - Advanced Web Manager</title>
+    <!-- Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================================
+           TOMORO COFFEE - COMPLETE STYLES
+           ============================================================ */
+        
+        :root {
+            --bg-dark: #0a0705;
+            --bg-card: rgba(22, 17, 13, 0.75);
+            --bg-card-hover: rgba(30, 24, 18, 0.85);
+            --border-color: rgba(255, 153, 0, 0.15);
+            --border-highlight: rgba(255, 153, 0, 0.4);
+            
+            --primary: #ff8c00;
+            --primary-hover: #ffa024;
+            --primary-glow: rgba(255, 140, 0, 0.3);
+            
+            --gold: #ffd166;
+            --green: #00e676;
+            --green-glow: rgba(0, 230, 118, 0.25);
+            --red: #ff4d4d;
+            
+            --text-main: #f5f2eb;
+            --text-muted: #a0978d;
+            --text-dark: #6e6459;
+            
+            --font-sans: 'Plus Jakarta Sans', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
 
-const axios = require('axios');
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
-const readline = require('readline');
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-const BASE_URL = 'https://api-service.tomoro-coffee.id';
-const TOKEN_PATH = path.join(__dirname, 'tomoro_account.json');
-const REFERRAL_CODE = "0M898G";
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
 
-// Colors
-const colors = {
-    reset: '\x1b[0m',
-    green: '\x1b[32m',
-    red: '\x1b[31m',
-    yellow: '\x1b[33m',
-    cyan: '\x1b[36m',
-    magenta: '\x1b[35m',
-    orange: '\x1b[38;5;214m'
-};
+        /* ==================== SCROLLBAR ==================== */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-hover);
+        }
 
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-const ask = (q) => new Promise(r => rl.question(q, r));
+        /* ==================== BACKGROUND ==================== */
+        .app-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
 
-function clearScreen() {
-    console.clear();
-    console.log(colors.orange + '╔══════════════════════════════════════════════════════╗');
-    console.log('║           TOMORO COFFEE - ADVANCED EDITION          ║');
-    console.log('╚══════════════════════════════════════════════════════╝' + colors.reset);
-    console.log();
-}
+        .glow-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.45;
+            animation: floatOrb 20s ease-in-out infinite alternate;
+        }
 
-function logSuccess(text) { console.log(colors.green + '✅ ' + text + colors.reset); }
-function logError(text) { console.log(colors.red + '❌ ' + text + colors.reset); }
-function logInfo(text) { console.log(colors.cyan + 'ℹ️  ' + text + colors.reset); }
-function logWarning(text) { console.log(colors.yellow + '⚠️  ' + text + colors.reset); }
+        .orb-1 {
+            width: 450px;
+            height: 450px;
+            background: radial-gradient(circle, #ff8c00 0%, rgba(255,140,0,0) 70%);
+            top: -100px;
+            right: -100px;
+        }
 
-// ================== HEADERS & BYPASS ==================
-function generateHeaders(token = "") {
-    const revisions = ["3.4.1", "3.5.0", "3.5.1"];
-    const devices = [
-        "5FAE3B0D-7DA9-4FBB-B820-3A281E3F2930",
-        "8C4B3A2D-1E9F-4C7A-B825-6D3F2E1A5B9C",
-        "A8F7D2E1-9B3C-4D5E-8F2A-1C6B7D9E0F3A"
-    ];
+        .orb-2 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, #b35900 0%, rgba(179,89,0,0) 70%);
+            bottom: -150px;
+            left: -150px;
+            animation-delay: -8s;
+        }
 
-    return {
-        "ucde": "t698",
-        "Accept": "application/json, text/plain, */*",
-        "appLanguage": "in",
-        "longitude": "106.8456",
-        "revision": revisions[Math.floor(Math.random() * revisions.length)],
-        "latitude": "-6.2088",
-        "countryCode": "id",
-        "deviceCode": devices[Math.floor(Math.random() * devices.length)],
-        "Accept-Language": "id-ID;q=1.0",
-        "token": token,
-        "Content-Type": "application/json",
-        "User-Agent": `TomoroCoffee/3.5.1 (iPhone; iOS 18.1; Scale/3.00)`,
-        "wToken": generateWToken(),
-        "timeZone": "Asia/Jakarta",
-        "appChannel": "ios"
-    };
-}
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(40px, -30px) scale(1.1); }
+        }
 
-function generateWToken() {
-    const tokens = [ /* masukkan token terbaru di sini */ 
-        "0003_9A7233690F306844AE241043BE42B46ACBD68C5FD5F18F593D69CC3BF36E6664B717983ACF9ACD38DEFE9A4C85B7221D8C753D51CD7Ah3IKixmFFK+dotouyH8ma5ZEMOPps44MnzrE5pFKRz/Wb97V3+MpKV1EHH/FTEp4kcnhvq6F61q3BJm8vuLgl2VKoFZjtpr9K8TwMXmEaHtdX8VexBmN2mdJrU2GcrxNSaLqC++Czaw7TkZAfPIdV47fvJcF49YrjP+cvr+YSPQxxY3FPe9yAvPc5JcooQUxhr+CRzKQJGkWTzFISzsG5cR57JASqsTy12+c9UGBuRrZeAPKCz+WrTkMtZrTse3VrdS605RW+l9s9R/9sSJEKeOdTc+tm3Kok1JSh7BqA+kidzoPG/GskjAz4xsP2iF3B1yMlMGHg8IGwpEta7BKOX1acnj3TEVtgg0koHmO9qRdm3cioKupLLT7WLZ4D2Q23RRSCOZcu4MgKqT4TBacXOvr3YCiY4DmGw9kmhC3RtGdc5wKOuXasxqU6Ni4/WhceP5qINa+A8XgC0iDOe2g3w==_fHx8"
-    ];
-    return tokens[0];
-}
+        /* ==================== LAYOUT ==================== */
+        .layout {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
 
-function createClient(token = "") {
-    const client = axios.create({
-        baseURL: BASE_URL,
-        timeout: 30000,
-        headers: generateHeaders(token)
-    });
+        /* ==================== NAVBAR ==================== */
+        .navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 0.85rem 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
 
-    client.interceptors.request.use(async (config) => {
-        const delay = Math.floor(Math.random() * 1800) + 800;
-        console.log(colors.yellow + `⏳ Delay ${delay}ms...` + colors.reset);
-        await new Promise(r => setTimeout(r, delay));
-        return config;
-    });
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
 
-    return client;
-}
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--primary) 0%, #b34b00 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            box-shadow: 0 4px 14px var(--primary-glow);
+            flex-shrink: 0;
+        }
 
-// ================== UTILITY ==================
-function md5(text) {
-    return crypto.createHash('md5').update(text).digest('hex');
-}
+        .brand-text h1 {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            background: linear-gradient(90deg, #ffffff, var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
 
-function generateRandomEmail(phone) {
-    return `user${phone.slice(-6)}@${['gmail.com', 'yahoo.com'][Math.floor(Math.random()*2)]}`;
-}
+        .badge-edition {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            display: block;
+        }
 
-function generateRandomBirth() {
-    const year = 1990 + Math.floor(Math.random() * 15);
-    const month = String(Math.floor(Math.random() * 12) + 1).padStart(2, '0');
-    const day = String(Math.floor(Math.random() * 28) + 1).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-}
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
 
-// ================== API ==================
-async function sendOTP(phone, channel = 'SMS') {
-    const client = createClient();
-    try {
-        logInfo(`Mengirim OTP via ${channel}...`);
-        const res = await client.get('/portal/app/member/sendMessage', {
-            params: { areaCode: '62', phone, verifyChannel: channel }
-        });
-        return res.data;
-    } catch (e) {
-        logError('Gagal kirim OTP');
-        console.log(e.response?.data || e.message);
-        return null;
-    }
-}
+        .tab-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            font-family: var(--font-sans);
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+        }
 
-async function verifyOTP(phone, code) {
-    const client = createClient();
-    try {
-        const res = await client.post('/portal/app/member/v2/verifySms', {
-            phoneArea: "62",
-            phone,
-            verifyCode: code
-        });
-        return res.data;
-    } catch (e) {
-        logError('Verifikasi OTP gagal');
-        return null;
-    }
-}
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
 
-async function registerAccount(phone, otpCode, email, birth, pin, nickname) {
-    const client = createClient();
-    const passwordHash = md5(pin);
+        .tab-btn.active {
+            color: var(--gold);
+            background: rgba(255, 140, 0, 0.12);
+            border-color: var(--border-highlight);
+            box-shadow: 0 0 12px rgba(255, 140, 0, 0.15);
+        }
 
-    const payload = {
-        type: 2,
-        gender: 1,
-        phoneArea: "62",
-        email,
-        invitationCode: REFERRAL_CODE,
-        nickname,
-        password: passwordHash,
-        birth,
-        phoneVerifyCode: otpCode,
-        phone
-    };
+        .count-badge {
+            background: var(--primary);
+            color: #000;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 0.1rem 0.45rem;
+            border-radius: 20px;
+            min-width: 20px;
+            text-align: center;
+        }
 
-    try {
-        const res = await client.post('/portal/app/member/v2/register', payload);
-        return res.data;
-    } catch (e) {
-        logError('Registrasi gagal');
-        console.log(e.response?.data || e.message);
-        return null;
-    }
-}
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(0, 230, 118, 0.1);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+            padding: 0.4rem 0.85rem;
+            border-radius: 20px;
+        }
 
-// ================== MAIN MENU ==================
-async function daftarAkun() {
-    clearScreen();
-    console.log(colors.cyan + "📝 DAFTAR AKUN BARU" + colors.reset);
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--green);
+            animation: pulse 2s infinite;
+        }
 
-    let phone = (await ask(colors.yellow + "📱 Nomor HP (08xx): " + colors.reset)).replace(/\D/g, '');
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
 
-    if (!phone.startsWith('08')) {
-        logError("Nomor harus diawali 08!");
-        await ask("Tekan Enter...");
-        return;
-    }
+        .status-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--green);
+            letter-spacing: 0.5px;
+        }
 
-    console.log(colors.yellow + "\nPilih Channel OTP:" + colors.reset);
-    console.log("1. SMS");
-    console.log("2. WhatsApp");
-    const ch = await ask("Pilih [1/2]: ");
-    const channel = ch === '2' ? 'WHATSAPP' : 'SMS';
+        /* ==================== TOAST ==================== */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+            width: 100%;
+        }
 
-    const email = generateRandomEmail(phone);
-    const birth = generateRandomBirth();
-    const nickname = `user${phone.slice(-4)}`;
-    const pin = "112233";
+        .toast {
+            background: rgba(22, 17, 13, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-highlight);
+            border-radius: 12px;
+            padding: 0.85rem 1.25rem;
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+            animation: slideIn 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
 
-    logInfo(`Email: ${email}`);
-    logInfo(`Nickname: ${nickname}`);
-    logInfo(`Birth: ${birth}`);
-    logInfo(`PIN: ${pin}`);
+        .toast-success { border-left: 4px solid var(--green); }
+        .toast-error { border-left: 4px solid var(--red); }
+        .toast-warning { border-left: 4px solid var(--gold); }
+        .toast-info { border-left: 4px solid var(--primary); }
 
-    const confirm = await ask(colors.yellow + "\nLanjut daftar? (y/n): " + colors.reset);
-    if (confirm.toLowerCase() !== 'y') return;
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
 
-    const otpRes = await sendOTP(phone, channel);
-    if (!otpRes || otpRes.code !== 0) return;
+        /* ==================== CARDS ==================== */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
 
-    const otp = await ask(colors.yellow + "🔢 Masukkan OTP: " + colors.reset);
+        .tab-content.active {
+            display: block;
+        }
 
-    const verifyRes = await verifyOTP(phone, otp);
-    if (!verifyRes || verifyRes.code !== 0) {
-        logError("OTP tidak valid");
-        return;
-    }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
 
-    const regRes = await registerAccount(phone, otp, email, birth, pin, nickname);
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.75rem;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+            margin-bottom: 1.5rem;
+        }
 
-    if (regRes && regRes.code === 0) {
-        logSuccess("🎉 AKUN BERHASIL DIBUAT!");
-        console.log(`📱 ${phone}`);
-        console.log(`👤 ${nickname}`);
-        console.log(`🎁 Referral: ${REFERRAL_CODE}`);
+        .card-header {
+            margin-bottom: 1.5rem;
+        }
 
-        // Simpan akun
-        fs.writeFileSync(TOKEN_PATH, JSON.stringify({
-            token: regRes.data.token,
-            phone,
-            nickname,
-            pin
-        }, null, 2));
-    }
-}
+        .card-header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
 
-async function main() {
-    while (true) {
-        clearScreen();
-        console.log(colors.cyan + "1. 📝 Daftar Akun Baru" + colors.reset);
-        console.log(colors.cyan + "2. 🔍 Cek Akun Tersimpan" + colors.reset);
-        console.log(colors.cyan + "3. Keluar" + colors.reset);
-        console.log();
+        .card-header h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
 
-        const pilihan = await ask(colors.yellow + "Pilih menu [1-3]: " + colors.reset);
+        .card-header p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
 
-        if (pilihan === '1') await daftarAkun();
-        else if (pilihan === '2') {
-            if (fs.existsSync(TOKEN_PATH)) {
-                const data = JSON.parse(fs.readFileSync(TOKEN_PATH, 'utf8'));
-                logSuccess(`Akun tersimpan: ${data.phone} (${data.nickname})`);
-            } else {
-                logWarning("Belum ada akun tersimpan");
+        .flex-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* ==================== WIZARD GRID ==================== */
+        .wizard-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 900px) {
+            .wizard-grid {
+                grid-template-columns: 1fr;
             }
-            await ask("Tekan Enter...");
+            .navbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .nav-tabs {
+                justify-content: center;
+            }
+            .api-status {
+                align-self: center;
+            }
         }
-        else if (pilihan === '3') {
-            console.log("👋 Terima kasih!");
-            rl.close();
-            break;
-        }
-    }
-}
 
-main().catch(console.error);
+        /* ==================== STEPPER ==================== */
+        .stepper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 1.5rem 0 2rem 0;
+            padding: 0 0.5rem;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            opacity: 0.5;
+            transition: all 0.3s ease;
+        }
+
+        .step.active {
+            opacity: 1;
+        }
+        .step.done {
+            opacity: 0.8;
+        }
+
+        .step-num {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .step.active .step-num {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #000;
+            box-shadow: 0 0 12px var(--primary-glow);
+        }
+
+        .step.done .step-num {
+            background: var(--green);
+            border-color: var(--green);
+            color: #000;
+        }
+
+        .step-text {
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .step-line {
+            flex: 1;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 0 0.75rem;
+        }
+
+        /* ==================== FORMS ==================== */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .required-star {
+            color: var(--red);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-prefix {
+            position: absolute;
+            left: 1rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.75rem 1rem 0.75rem 5rem;
+            color: #fff;
+            font-family: var(--font-sans);
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.25s ease;
+        }
+
+        .input-wrapper input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 14px var(--primary-glow);
+        }
+
+        .input-wrapper input::placeholder {
+            color: var(--text-dark);
+            font-weight: 400;
+        }
+
+        .badge-referral {
+            position: absolute;
+            right: 0.75rem;
+            background: rgba(255, 209, 102, 0.15);
+            color: var(--gold);
+            border: 1px solid rgba(255, 209, 102, 0.3);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+        }
+
+        /* ==================== CHANNEL SELECTOR ==================== */
+        .channel-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .channel-option input[type="radio"] {
+            display: none;
+        }
+
+        .channel-card {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            padding: 0.75rem;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            transition: all 0.25s ease;
+        }
+
+        .channel-option input:checked + .channel-card {
+            background: rgba(255, 140, 0, 0.15);
+            border-color: var(--primary);
+            color: var(--gold);
+            box-shadow: 0 0 14px var(--primary-glow);
+        }
+
+        .channel-card:hover {
+            border-color: var(--border-highlight);
+        }
+
+        /* ==================== BUTTONS ==================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all 0.25s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, #d46500 100%);
+            color: #fff;
+            box-shadow: 0 4px 18px var(--primary-glow);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--primary-hover) 0%, #ea7000 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 22px var(--primary-glow);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #00c853 0%, #009624 100%);
+            color: #fff;
+            box-shadow: 0 4px 18px var(--green-glow);
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 22px var(--green-glow);
+        }
+
+        .btn-success:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .btn-sm {
+            padding: 0.4rem 0.85rem;
+            font-size: 0.8rem;
+            border-radius: 8px;
+        }
+
+        .btn-link {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+            transition: all 0.25s ease;
+        }
+
+        .btn-link:hover {
+            color: var(--gold);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .action-buttons .btn {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        /* ==================== OTP SECTION ==================== */
+        .otp-banner {
+            background: rgba(255, 140, 0, 0.08);
+            border: 1px dashed var(--border-highlight);
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .otp-sent-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            font-size: 0.85rem;
+        }
+
+        .info-label {
+            color: var(--text-muted);
+        }
+
+        .channel-pill {
+            background: var(--primary);
+            color: #000;
+            font-size: 0.65rem;
+            font-weight: 800;
+            padding: 0.15rem 0.45rem;
+            border-radius: 4px;
+        }
+
+        .otp-code-field {
+            width: 100%;
+            text-align: center;
+            letter-spacing: 0.8rem;
+            font-family: var(--font-mono);
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid var(--border-highlight);
+            border-radius: 14px;
+            padding: 0.8rem;
+            color: var(--gold);
+            transition: all 0.25s ease;
+        }
+
+        .otp-code-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .resend-wrapper {
+            text-align: center;
+            margin-top: 1rem;
+        }
+
+        /* ==================== SUCCESS SCREEN ==================== */
+        .success-screen {
+            text-align: center;
+            padding: 1.5rem 0;
+        }
+
+        .success-icon-wrap {
+            width: 72px;
+            height: 72px;
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--green);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem auto;
+            box-shadow: 0 0 30px var(--green-glow);
+        }
+
+        .success-screen h3 {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--green);
+        }
+
+        .success-screen p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .account-preview-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem;
+            margin: 1.5rem 0;
+            text-align: left;
+            font-family: var(--font-mono);
+            font-size: 0.825rem;
+            line-height: 2;
+        }
+
+        .account-preview-box .line {
+            display: flex;
+            gap: 1rem;
+            padding: 0.2rem 0;
+        }
+
+        .account-preview-box .label {
+            color: var(--text-muted);
+            min-width: 80px;
+        }
+
+        .account-preview-box .value {
+            color: var(--text-main);
+            word-break: break-all;
+        }
+
+        /* ==================== META PREVIEW ==================== */
+        .meta-list {
+            margin-top: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+
+        .meta-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .meta-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .meta-value {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .highlight-pin {
+            color: var(--gold);
+        }
+
+        .highlight-ref {
+            color: var(--primary);
+            font-weight: 800;
+        }
+
+        /* ==================== TABLE ==================== */
+        .search-bar-wrap {
+            margin: 1.25rem 0;
+        }
+
+        .search-bar-wrap input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.6rem 1rem;
+            color: #fff;
+            font-family: var(--font-sans);
+            font-size: 0.875rem;
+            transition: all 0.25s ease;
+        }
+
+        .search-bar-wrap input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 14px var(--primary-glow);
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .data-table td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .data-table tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        .empty-state {
+            padding: 2rem !important;
+            color: var(--text-muted);
+        }
+
+        .badge-token {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .badge-token.active {
+            background: rgba(0, 230, 118, 0.15);
+            color: var(--green);
+            border: 1px solid rgba(0, 230, 118, 0.3);
+        }
+
+        .badge-token.inactive {
+            background: rgba(255, 77, 77, 0.15);
+            color: var(--red);
+            border: 1px solid rgba(255, 77, 77, 0.3);
+        }
+
+        /* ==================== CONSOLE ==================== */
+        .console-box {
+            background: #050403;
+            border: 1px solid rgba(255, 140, 0, 0.2);
+            border-radius: 12px;
+            height: 400px;
+            padding: 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            overflow-y: auto;
+            line-height: 1.6;
+        }
+
+        .log-line {
+            margin-bottom: 0.35rem;
+            word-break: break-all;
+            padding: 0.1rem 0;
+        }
+
+        .log-info { color: #4fc3f7; }
+        .log-success { color: var(--green); }
+        .log-warning { color: var(--gold); }
+        .log-error { color: var(--red); }
+        .log-system { color: var(--text-dark); }
+
+        /* ==================== CONFIG ==================== */
+        .config-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            margin-top: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .config-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .config-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .config-item label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .config-item input,
+        .config-item textarea {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.6rem 0.85rem;
+            color: var(--gold);
+            font-family: var(--font-sans);
+            font-size: 0.85rem;
+            transition: all 0.25s ease;
+            resize: vertical;
+        }
+
+        .config-item input:focus,
+        .config-item textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 14px var(--primary-glow);
+        }
+
+        .config-item input[readonly],
+        .config-item textarea[readonly] {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+
+        /* ==================== UTILITY ==================== */
+        .hidden {
+            display: none !important;
+        }
+
+        /* ==================== RESPONSIVE ==================== */
+        @media (max-width: 600px) {
+            .layout {
+                padding: 0.75rem;
+            }
+            
+            .card {
+                padding: 1rem;
+            }
+            
+            .step-text {
+                font-size: 0.7rem;
+            }
+            
+            .step-num {
+                width: 26px;
+                height: 26px;
+                font-size: 0.7rem;
+            }
+            
+            .channel-selector {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons .btn {
+                flex: 1 1 100%;
+            }
+            
+            .flex-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .header-actions {
+                width: 100%;
+            }
+            
+            .header-actions .btn {
+                flex: 1;
+            }
+            
+            .nav-tabs {
+                justify-content: center;
+            }
+            
+            .tab-btn {
+                font-size: 0.75rem;
+                padding: 0.4rem 0.75rem;
+            }
+            
+            .otp-code-field {
+                font-size: 1.4rem;
+                letter-spacing: 0.5rem;
+                padding: 0.6rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-background">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+    </div>
+
+    <div class="layout">
+        <!-- Navbar -->
+        <header class="navbar">
+            <div class="nav-brand">
+                <div class="logo-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+                        <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/>
+                        <line x1="6" y1="2" x2="6" y2="4"/>
+                        <line x1="10" y1="2" x2="10" y2="4"/>
+                        <line x1="14" y1="2" x2="14" y2="4"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>TOMORO COFFEE</h1>
+                    <span class="badge-edition">ADVANCED WEB EDITION</span>
+                </div>
+            </div>
+
+            <nav class="nav-tabs">
+                <button class="tab-btn active" data-tab="register-tab">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                    Daftar
+                </button>
+                <button class="tab-btn" data-tab="accounts-tab">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Akun <span id="accounts-count-badge" class="count-badge">0</span>
+                </button>
+                <button class="tab-btn" data-tab="console-tab">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                    Console
+                </button>
+                <button class="tab-btn" data-tab="settings-tab">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    Settings
+                </button>
+            </nav>
+
+            <div class="api-status">
+                <span class="pulse-dot"></span>
+                <span class="status-label">API ONLINE</span>
+            </div>
+        </header>
+
+        <!-- Toast Container -->
+        <div id="toast-container" class="toast-container"></div>
+
+        <!-- Main Content -->
+        <main class="content-container">
+            
+            <!-- TAB 1: REGISTER -->
+            <section id="register-tab" class="tab-content active">
+                <div class="wizard-grid">
+                    <div class="card wizard-card">
+                        <div class="card-header">
+                            <h2>Form Registrasi Akun Tomoro</h2>
+                            <p>Kirim OTP via SMS atau WhatsApp & Otomatiskan Pendaftaran Akun Baru</p>
+                        </div>
+
+                        <!-- Stepper -->
+                        <div class="stepper">
+                            <div class="step step-1 active" id="step-node-1">
+                                <div class="step-num">1</div>
+                                <span class="step-text">Nomor & OTP</span>
+                            </div>
+                            <div class="step-line"></div>
+                            <div class="step step-2" id="step-node-2">
+                                <div class="step-num">2</div>
+                                <span class="step-text">Verifikasi</span>
+                            </div>
+                            <div class="step-line"></div>
+                            <div class="step step-3" id="step-node-3">
+                                <div class="step-num">3</div>
+                                <span class="step-text">Selesai</span>
+                            </div>
+                        </div>
+
+                        <!-- Step 1: Send OTP -->
+                        <form id="form-send-otp" class="step-form">
+                            <div class="form-group">
+                                <label for="phone-input">
+                                    <span>Nomor HP (Diawali 08)</span>
+                                    <span class="required-star">*</span>
+                                </label>
+                                <div class="input-wrapper">
+                                    <span class="input-prefix">🇮🇩 +62</span>
+                                    <input type="tel" id="phone-input" placeholder="08123456789" required autocomplete="tel">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Channel Verifikasi OTP</label>
+                                <div class="channel-selector">
+                                    <label class="channel-option active">
+                                        <input type="radio" name="otp-channel" value="SMS" checked>
+                                        <div class="channel-card">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                            <span>SMS</span>
+                                        </div>
+                                    </label>
+                                    <label class="channel-option">
+                                        <input type="radio" name="otp-channel" value="WHATSAPP">
+                                        <div class="channel-card">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                            <span>WhatsApp</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="referral-input">Kode Referral / Invitation</label>
+                                <div class="input-wrapper">
+                                    <input type="text" id="referral-input" value="0M898G" placeholder="0M898G">
+                                    <span class="badge-referral">Bonus Reward</span>
+                                </div>
+                            </div>
+
+                            <button type="submit" id="btn-send-otp" class="btn btn-primary btn-block">
+                                <span>Kirim Kode OTP</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                            </button>
+                        </form>
+
+                        <!-- Step 2: Verify OTP -->
+                        <form id="form-verify-otp" class="step-form hidden">
+                            <div class="otp-banner">
+                                <div class="otp-sent-info">
+                                    <span class="info-label">Kode OTP telah dikirim ke:</span>
+                                    <strong id="target-phone-display">08xxx</strong>
+                                    <span id="target-channel-display" class="channel-pill">SMS</span>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="otp-code-input">Masukkan 6 Digit OTP</label>
+                                <input type="text" id="otp-code-input" class="otp-code-field" placeholder="1 2 3 4 5 6" maxlength="6" autocomplete="one-time-code">
+                            </div>
+
+                            <div class="action-buttons">
+                                <button type="button" id="btn-back-step1" class="btn btn-secondary">Kembali</button>
+                                <button type="submit" id="btn-register" class="btn btn-success">
+                                    <span>Verifikasi & Buat Akun</span>
+                                </button>
+                            </div>
+
+                            <div class="resend-wrapper">
+                                <button type="button" id="btn-resend-otp" class="btn-link">Kirim Ulang OTP</button>
+                            </div>
+                        </form>
+
+                        <!-- Step 3: Success -->
+                        <div id="step-3-success" class="success-screen hidden">
+                            <div class="success-icon-wrap">
+                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            </div>
+                            <h3>AKUN BERHASIL DIBUAT!</h3>
+                            <p>Data akun & Token telah otomatis disimpan ke sistem database.</p>
+
+                            <div id="new-account-preview" class="account-preview-box">
+                                <!-- Dynamic JS Output -->
+                            </div>
+
+                            <div class="action-buttons">
+                                <button type="button" id="btn-copy-new-token" class="btn btn-secondary">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                    Salin Token
+                                </button>
+                                <button type="button" id="btn-register-another" class="btn btn-primary">Daftar Akun Lain</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metadata Preview -->
+                    <div class="card preview-card">
+                        <div class="card-header">
+                            <h3>Auto-Generated Metadata</h3>
+                            <p>Data profil acak untuk pendaftaran akun baru</p>
+                        </div>
+                        <div class="meta-list">
+                            <div class="meta-item">
+                                <span class="meta-label">Email Otomatis</span>
+                                <span id="preview-email" class="meta-value">userXXXXXX@gmail.com</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Nickname</span>
+                                <span id="preview-nickname" class="meta-value">userXXXX</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Tanggal Lahir</span>
+                                <span id="preview-birth" class="meta-value">1998-05-14</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Default PIN</span>
+                                <span id="preview-pin" class="meta-value highlight-pin">112233</span>
+                            </div>
+                            <div class="meta-item">
+                                <span class="meta-label">Referral Code</span>
+                                <span id="preview-referral" class="meta-value highlight-ref">0M898G</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: ACCOUNTS -->
+            <section id="accounts-tab" class="tab-content">
+                <div class="card">
+                    <div class="card-header flex-header">
+                        <div>
+                            <h2>Daftar Akun Tersimpan</h2>
+                            <p>Kelola token akun, tes keaktifan token, dan salin data akun</p>
+                        </div>
+                        <div class="header-actions">
+                            <button id="btn-refresh-accounts" class="btn btn-secondary btn-sm">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                                Refresh
+                            </button>
+                            <button id="btn-export-json" class="btn btn-secondary btn-sm">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Export JSON
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="search-bar-wrap">
+                        <input type="text" id="account-search" placeholder="Cari nomor HP, nickname, atau email...">
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Nomor HP</th>
+                                    <th>Nickname</th>
+                                    <th>Email</th>
+                                    <th>Token Status</th>
+                                    <th>Registered At</th>
+                                    <th class="text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="accounts-table-body">
+                                <tr>
+                                    <td colspan="6" class="text-center empty-state">Belum ada akun tersimpan</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: CONSOLE -->
+            <section id="console-tab" class="tab-content">
+                <div class="card console-card">
+                    <div class="card-header flex-header">
+                        <div>
+                            <h2>Live Execution Logs</h2>
+                            <p>Terminal output dari API request, delay simulator, dan respon server</p>
+                        </div>
+                        <button id="btn-clear-console" class="btn btn-secondary btn-sm">Bersihkan Console</button>
+                    </div>
+                    <div id="console-output" class="console-box">
+                        <div class="log-line log-system">[SYSTEM] Web Dashboard initialized successfully. Ready for requests.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: SETTINGS -->
+            <section id="settings-tab" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Konfigurasi Header & Delay Bypass</h2>
+                        <p>Parameter spoofing request Tomoro Coffee iOS App (v3.5.1)</p>
+                    </div>
+
+                    <div class="config-grid">
+                        <div class="config-item">
+                            <label>Base API URL</label>
+                            <input type="text" value="https://api-service.tomoro-coffee.id" readonly>
+                        </div>
+                        <div class="config-item">
+                            <label>User-Agent Header</label>
+                            <input type="text" value="TomoroCoffee/3.5.1 (iPhone; iOS 18.1; Scale/3.00)" readonly>
+                        </div>
+                        <div class="config-item">
+                            <label>App Channel & Country</label>
+                            <input type="text" value="ios / id (Indonesia)" readonly>
+                        </div>
+                        <div class="config-item">
+                            <label>WToken (Security Signature)</label>
+                            <textarea readonly rows="3" style="font-family: var(--font-mono); font-size: 0.75rem;">0003_9A7233690F306844AE241043BE42B46ACBD68C5FD5F18F593D69CC3BF36E6664B717983ACF9ACD38DEFE9A4C85B7221D8C753D51CD7Ah3IKixmFFK+dotouyH8ma5ZEMOPps44MnzrE5pFKRz/Wb97V3+MpKV1EHH/FTEp4kcnhvq6F61q3BJm8vuLgl2VKoFZjtpr9K8TwMXmEaHtdX8VexBmN2mdJrU2GcrxNSaLqC++Czaw7TkZAfPIdV47fvJcF49YrjP+cvr+YSPQxxY3FPe9yAvPc5JcooQUxhr+CRzKQJGkWTzFISzsG5cR57JASqsTy12+c9UGBuRrZeAPKCz+WrTkMtZrTse3VrdS605RW+l9s9R/9sSJEKeOdTc+tm3Kok1JSh7BqA+kidzoPG/GskjAz4xsP2iF3B1yMlMGHg8IGwpEta7BKOX1acnj3TEVtgg0koHmO9qRdm3cioKupLLT7WLZ4D2Q23RRSCOZcu4MgKqT4TBacXOvr3YCiY4DmGw9kmhC3RtGdc5wKOuXasxqU6Ni4/WhceP5qINa+A8XgC0iDOe2g3w==_fHx8</textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // ============================================================
+        // TOMORO COFFEE - FULL APPLICATION JAVASCRIPT
+        // ============================================================
+
+        (function() {
+            'use strict';
+
+            // ==================== CONFIG ====================
+            const CONFIG = {
+                BASE_URL: 'https://api-service.tomoro-coffee.id',
+                REFERRAL_CODE: '0M898G',
+                STORAGE_KEY: 'tomoro_accounts',
+                DEFAULT_PIN: '112233'
+            };
+
+            // ==================== STATE ====================
+            let accounts = [];
+            let currentPhone = '';
+            let currentChannel = 'SMS';
+            let currentOtpData = null;
+            let isProcessing = false;
+
+            // ==================== UTILITY ====================
+            function generateRandomEmail(phone) {
+                const domains = ['gmail.com', 'yahoo.com', 'outlook.com', 'protonmail.com'];
+                return `user${phone.slice(-6)}_${Date.now().toString(36).slice(-4)}@${domains[Math.floor(Math.random() * domains.length)]}`;
+            }
+
+            function generateRandomBirth() {
+                const year = 1990 + Math.floor(Math.random() * 15);
+                const month = String(Math.floor(Math.random() * 12) + 1).padStart(2, '0');
+                const day = String(Math.floor(Math.random() * 28) + 1).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            function generateRandomNickname(phone) {
+                const prefixes = ['coffee', 'tomoro', 'user', 'barista', 'brew', 'aroma', 'latte', 'mocha'];
+                return `${prefixes[Math.floor(Math.random() * prefixes.length)]}${phone.slice(-4)}`;
+            }
+
+            function formatPhone(phone) {
+                let cleaned = phone.replace(/\D/g, '');
+                if (cleaned.startsWith('0')) {
+                    cleaned = cleaned.substring(1);
+                }
+                if (cleaned.startsWith('62')) {
+                    cleaned = cleaned.substring(2);
+                }
+                return cleaned;
+            }
+
+            function formatDisplayPhone(phone) {
+                if (phone.startsWith('0')) return phone;
+                return '0' + phone;
+            }
+
+            function generateId() {
+                return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            }
+
+            function getCurrentTimestamp() {
+                return new Date().toISOString();
+            }
+
+            function formatDate(dateStr) {
+                const d = new Date(dateStr);
+                return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            }
+
+            // ==================== STORAGE ====================
+            function loadAccounts() {
+                try {
+                    const data = localStorage.getItem(CONFIG.STORAGE_KEY);
+                    if (data) {
+                        accounts = JSON.parse(data);
+                        accounts.forEach(acc => {
+                            if (!acc.id) acc.id = generateId();
+                            if (!acc.createdAt) acc.createdAt = getCurrentTimestamp();
+                        });
+                    } else {
+                        accounts = [];
+                    }
+                } catch (e) {
+                    console.error('Error loading accounts:', e);
+                    accounts = [];
+                }
+                updateAccountsUI();
+            }
+
+            function saveAccounts() {
+                try {
+                    localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(accounts));
+                } catch (e) {
+                    console.error('Error saving accounts:', e);
+                }
+                updateAccountsUI();
+            }
+
+            function addAccount(accountData) {
+                const newAccount = {
+                    id: generateId(),
+                    phone: accountData.phone,
+                    nickname: accountData.nickname,
+                    email: accountData.email,
+                    token: accountData.token || '',
+                    pin: accountData.pin || CONFIG.DEFAULT_PIN,
+                    referral: CONFIG.REFERRAL_CODE,
+                    createdAt: getCurrentTimestamp(),
+                    lastChecked: null,
+                    status: 'active'
+                };
+                accounts.unshift(newAccount);
+                saveAccounts();
+                return newAccount;
+            }
+
+            // ==================== CONSOLE LOG ====================
+            const consoleOutput = document.getElementById('console-output');
+
+            function logToConsole(message, type = 'info') {
+                const time = new Date().toLocaleTimeString('id-ID', { hour12: false });
+                const line = document.createElement('div');
+                line.className = `log-line log-${type}`;
+                line.textContent = `[${time}] ${message}`;
+                consoleOutput.appendChild(line);
+                consoleOutput.scrollTop = consoleOutput.scrollHeight;
+            }
+
+            // ==================== TOAST ====================
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.className = `toast toast-${type}`;
+                toast.textContent = message;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(30px)';
+                    setTimeout(() => toast.remove(), 300);
+                }, 4000);
+            }
+
+            // ==================== API SIMULATIONS ====================
+            async function simulateSendOTP(phone, channel) {
+                logToConsole(`Mengirim OTP via ${channel} ke ${formatDisplayPhone(phone)}...`, 'info');
+                const delay = Math.floor(Math.random() * 1000) + 800;
+                await new Promise(r => setTimeout(r, delay));
+                const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+                logToConsole(`✅ OTP "${otpCode}" dikirim ke ${formatDisplayPhone(phone)} via ${channel}`, 'success');
+                showToast(`OTP telah dikirim via ${channel}`, 'success');
+                return { success: true, code: 0, message: 'OTP sent successfully', otpCode, phone, channel };
+            }
+
+            async function simulateVerifyOTP(phone, otpCode, expectedOtp) {
+                logToConsole(`Verifikasi OTP untuk ${formatDisplayPhone(phone)}...`, 'info');
+                const delay = Math.floor(Math.random() * 500) + 300;
+                await new Promise(r => setTimeout(r, delay));
+                if (otpCode === expectedOtp) {
+                    logToConsole(`✅ OTP verifikasi berhasil untuk ${formatDisplayPhone(phone)}`, 'success');
+                    return { success: true, code: 0, message: 'Verifikasi berhasil', data: { token: 'sim_' + generateId() + '_' + Date.now().toString(36) } };
+                } else {
+                    logToConsole(`❌ OTP salah untuk ${formatDisplayPhone(phone)}`, 'error');
+                    return { success: false, code: 1, message: 'Kode OTP tidak valid' };
+                }
+            }
+
+            async function simulateRegister(phone, otpCode, email, birth, pin, nickname) {
+                logToConsole(`Mendaftarkan akun ${nickname}...`, 'info');
+                const delay = Math.floor(Math.random() * 1200) + 600;
+                await new Promise(r => setTimeout(r, delay));
+                const token = 'reg_' + generateId() + '_' + Date.now().toString(36);
+                logToConsole(`✅ Akun ${nickname} berhasil didaftarkan! Token: ${token.slice(0, 20)}...`, 'success');
+                return { success: true, code: 0, message: 'Registrasi berhasil', data: { token, phone, nickname, email, birth, pin } };
+            }
+
+            // ==================== UI UPDATES ====================
+            function updateAccountsUI() {
+                const tbody = document.getElementById('accounts-table-body');
+                const badge = document.getElementById('accounts-count-badge');
+                badge.textContent = accounts.length;
+
+                if (accounts.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center empty-state">Belum ada akun tersimpan</td></tr>`;
+                    return;
+                }
+
+                let html = '';
+                accounts.forEach((acc, index) => {
+                    const statusClass = acc.status === 'active' ? 'active' : 'inactive';
+                    const statusText = acc.status === 'active' ? 'ACTIVE' : 'INACTIVE';
+                    html += `
+                        <tr>
+                            <td><strong>${formatDisplayPhone(acc.phone)}</strong></td>
+                            <td>${acc.nickname}</td>
+                            <td>${acc.email}</td>
+                            <td><span class="badge-token ${statusClass}">${statusText}</span></td>
+                            <td>${formatDate(acc.createdAt)}</td>
+                            <td class="text-right">
+                                <button class="btn btn-secondary btn-sm btn-copy-token" data-index="${index}" title="Salin Token">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                </button>
+                                <button class="btn btn-secondary btn-sm btn-delete-account" data-index="${index}" title="Hapus Akun">
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+
+                // Event listeners
+                document.querySelectorAll('.btn-copy-token').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const index = parseInt(this.dataset.index);
+                        const acc = accounts[index];
+                        if (acc && acc.token) {
+                            navigator.clipboard.writeText(acc.token).then(() => {
+                                showToast('Token disalin ke clipboard!', 'success');
+                            }).catch(() => {
+                                const textarea = document.createElement('textarea');
+                                textarea.value = acc.token;
+                                document.body.appendChild(textarea);
+                                textarea.select();
+                                document.execCommand('copy');
+                                document.body.removeChild(textarea);
+                                showToast('Token disalin!', 'success');
+                            });
+                        } else {
+                            showToast('Token tidak tersedia', 'warning');
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.btn-delete-account').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const index = parseInt(this.dataset.index);
+                        if (confirm(`Hapus akun ${accounts[index].nickname}?`)) {
+                            const removed = accounts.splice(index, 1)[0];
+                            saveAccounts();
+                            showToast(`Akun ${removed.nickname} dihapus`, 'info');
+                            logToConsole(`Akun ${removed.nickname} dihapus`, 'warning');
+                        }
+                    });
+                });
+            }
+
+            function updateMetadataPreview(phone) {
+                const email = generateRandomEmail(phone);
+                const nickname = generateRandomNickname(phone);
+                const birth = generateRandomBirth();
+                document.getElementById('preview-email').textContent = email;
+                document.getElementById('preview-nickname').textContent = nickname;
+                document.getElementById('preview-birth').textContent = birth;
+                document.getElementById('preview-pin').textContent = CONFIG.DEFAULT_PIN;
+                document.getElementById('preview-referral').textContent = CONFIG.REFERRAL_CODE;
+            }
+
+            function showStep(step) {
+                const form1 = document.getElementById('form-send-otp');
+                const form2 = document.getElementById('form-verify-otp');
+                const success = document.getElementById('step-3-success');
+                form1.classList.add('hidden');
+                form2.classList.add('hidden');
+                success.classList.add('hidden');
+                document.querySelectorAll('.step').forEach(el => {
+                    el.classList.remove('active', 'done');
+                });
+                if (step === 1) {
+                    form1.classList.remove('hidden');
+                    document.getElementById('step-node-1').classList.add('active');
+                } else if (step === 2) {
+                    form2.classList.remove('hidden');
+                    document.getElementById('step-node-1').classList.add('done');
+                    document.getElementById('step-node-2').classList.add('active');
+                } else if (step === 3) {
+                    success.classList.remove('hidden');
+                    document.getElementById('step-node-1').classList.add('done');
+                    document.getElementById('step-node-2').classList.add('done');
+                    document.getElementById('step-node-3').classList.add('active');
+                }
+            }
+
+            function showAccountPreview(account) {
+                const container = document.getElementById('new-account-preview');
+                container.innerHTML = `
+                    <div class="line"><span class="label">📱 Nomor</span><span class="value">${formatDisplayPhone(account.phone)}</span></div>
+                    <div class="line"><span class="label">👤 Nickname</span><span class="value">${account.nickname}</span></div>
+                    <div class="line"><span class="label">📧 Email</span><span class="value">${account.email}</span></div>
+                    <div class="line"><span class="label">🔑 Token</span><span class="value" style="font-size:0.7rem;word-break:break-all;">${account.token}</span></div>
+                    <div class="line"><span class="label">🎁 Referral</span><span class="value">${CONFIG.REFERRAL_CODE}</span></div>
+                `;
+            }
+
+            // ==================== EVENT HANDLERS ====================
+            // Tab switching
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    const target = this.dataset.tab;
+                    document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+                    document.getElementById(target).classList.add('active');
+                    if (target === 'accounts-tab') {
+                        loadAccounts();
+                    }
+                });
+            });
+
+            // Send OTP
+            document.getElementById('form-send-otp').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                if (isProcessing) return;
+                const phoneInput = document.getElementById('phone-input');
+                const phoneRaw = phoneInput.value.trim();
+                if (!phoneRaw) {
+                    showToast('Masukkan nomor HP', 'warning');
+                    return;
+                }
+                const phone = formatPhone(phoneRaw);
+                if (phone.length < 10 || phone.length > 13) {
+                    showToast('Nomor HP tidak valid (10-13 digit)', 'warning');
+                    return;
+                }
+                const channel = document.querySelector('input[name="otp-channel"]:checked').value;
+                currentPhone = phone;
+                currentChannel = channel;
+                updateMetadataPreview(phone);
+                isProcessing = true;
+                const btn = document.getElementById('btn-send-otp');
+                btn.disabled = true;
+                btn.innerHTML = '<span>Mengirim OTP...</span>';
+                try {
+                    const result = await simulateSendOTP(phone, channel);
+                    if (result.success) {
+                        currentOtpData = result;
+                        document.getElementById('target-phone-display').textContent = formatDisplayPhone(phone);
+                        document.getElementById('target-channel-display').textContent = channel;
+                        showStep(2);
+                        document.getElementById('otp-code-input').value = '';
+                        document.getElementById('otp-code-input').focus();
+                        showToast('OTP berhasil dikirim!', 'success');
+                        logToConsole(`OTP untuk ${formatDisplayPhone(phone)}: ${result.otpCode} (simulasi)`, 'info');
+                    } else {
+                        showToast('Gagal mengirim OTP', 'error');
+                    }
+                } catch (error) {
+                    showToast('Error: ' + error.message, 'error');
+                    logToConsole(`Error: ${error.message}`, 'error');
+                } finally {
+                    isProcessing = false;
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>Kirim Kode OTP</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+                }
+            });
+
+            // Verify OTP
+            document.getElementById('form-verify-otp').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                if (isProcessing) return;
+                const otpInput = document.getElementById('otp-code-input');
+                const otpCode = otpInput.value.trim();
+                if (!otpCode || otpCode.length !== 6 || !/^\d{6}$/.test(otpCode)) {
+                    showToast('Masukkan 6 digit OTP yang valid', 'warning');
+                    return;
+                }
+                isProcessing = true;
+                const btn = document.getElementById('btn-register');
+                btn.disabled = true;
+                btn.innerHTML = '<span>Memverifikasi...</span>';
+                try {
+                    const verifyResult = await simulateVerifyOTP(currentPhone, otpCode, currentOtpData.otpCode);
+                    if (!verifyResult.success) {
+                        showToast('Kode OTP salah!', 'error');
+                        logToConsole(`❌ OTP salah untuk ${formatDisplayPhone(currentPhone)}`, 'error');
+                        isProcessing = false;
+                        btn.disabled = false;
+                        btn.innerHTML = '<span>Verifikasi & Buat Akun</span>';
+                        return;
+                    }
+                    const email = generateRandomEmail(currentPhone);
+                    const nickname = generateRandomNickname(currentPhone);
+                    const birth = generateRandomBirth();
+                    const pin = CONFIG.DEFAULT_PIN;
+                    logToConsole(`✅ OTP valid, mendaftarkan ${nickname}...`, 'info');
+                    const regResult = await simulateRegister(currentPhone, otpCode, email, birth, pin, nickname);
+                    if (regResult.success) {
+                        const accountData = { phone: currentPhone, nickname, email, token: regResult.data.token, pin, referral: CONFIG.REFERRAL_CODE };
+                        addAccount(accountData);
+                        showAccountPreview(accountData);
+                        showStep(3);
+                        showToast('🎉 Akun berhasil dibuat!', 'success');
+                        logToConsole(`🎉 Akun ${nickname} berhasil dibuat dan disimpan!`, 'success');
+                    } else {
+                        showToast('Gagal membuat akun', 'error');
+                    }
+                } catch (error) {
+                    showToast('Error: ' + error.message, 'error');
+                    logToConsole(`Error: ${error.message}`, 'error');
+                } finally {
+                    isProcessing = false;
+                    btn.disabled = false;
+                    btn.innerHTML = '<span>Verifikasi & Buat Akun</span>';
+                }
+            });
+
+            // Back button
+            document.getElementById('btn-back-step1').addEventListener('click', function() {
+                showStep(1);
+            });
+
+            // Resend OTP
+            document.getElementById('btn-resend-otp').addEventListener('click', async function() {
+                if (isProcessing) return;
+                isProcessing = true;
+                this.disabled = true;
+                this.textContent = 'Mengirim ulang...';
+                try {
+                    const result = await simulateSendOTP(currentPhone, currentChannel);
+                    if (result.success) {
+                        currentOtpData = result;
+                        showToast('OTP dikirim ulang!', 'success');
+                        logToConsole(`OTP ulang untuk ${formatDisplayPhone(currentPhone)}: ${result.otpCode}`, 'info');
+                        document.getElementById('otp-code-input').value = '';
+                        document.getElementById('otp-code-input').focus();
+                    }
+                } catch (error) {
+                    showToast('Gagal kirim ulang OTP', 'error');
+                } finally {
+                    isProcessing = false;
+                    this.disabled = false;
+                    this.textContent = 'Kirim Ulang OTP';
+                }
+            });
+
+            // Register another
+            document.getElementById('btn-register-another').addEventListener('click', function() {
+                document.getElementById('phone-input').value = '';
+                document.getElementById('otp-code-input').value = '';
+                showStep(1);
+                document.getElementById('phone-input').focus();
+            });
+
+            // Copy token
+            document.getElementById('btn-copy-new-token').addEventListener('click', function() {
+                const tokenEl = document.querySelector('#new-account-preview .value');
+                if (tokenEl) {
+                    const token = tokenEl.textContent;
+                    navigator.clipboard.writeText(token).then(() => {
+                        showToast('Token disalin!', 'success');
+                    }).catch(() => {
+                        const textarea = document.createElement('textarea');
+                        textarea.value = token;
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(textarea);
+                        showToast('Token disalin!', 'success');
+                    });
+                }
+            });
+
+            // Refresh accounts
+            document.getElementById('btn-refresh-accounts').addEventListener('click', function() {
+                loadAccounts();
+                showToast('Daftar akun diperbarui', 'info');
+                logToConsole('Daftar akun di-refresh', 'system');
+            });
+
+            // Export JSON
+            document.getElementById('btn-export-json').addEventListener('click', function() {
+                if (accounts.length === 0) {
+                    showToast('Tidak ada akun untuk diexport', 'warning');
+                    return;
+                }
+                const dataStr = JSON.stringify(accounts, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `tomoro_accounts_${Date.now()}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Export JSON berhasil!', 'success');
+                logToConsole(`Export ${accounts.length} akun ke JSON`, 'info');
+            });
+
+            // Clear console
+            document.getElementById('btn-clear-console').addEventListener('click', function() {
+                consoleOutput.innerHTML = '';
+                logToConsole('Console dibersihkan', 'system');
+            });
+
+            // Search accounts
+            document.getElementById('account-search').addEventListener('input', function() {
+                const query = this.value.toLowerCase().trim();
+                const rows = document.querySelectorAll('#accounts-table-body tr');
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(query) ? '' : 'none';
+                });
+            });
+
+            // ==================== INIT ====================
+            function init() {
+                loadAccounts();
+                updateMetadataPreview('08123456789');
+                logToConsole('🚀 Tomoro Coffee Advanced Web Manager siap!', 'system');
+                logToConsole(`📊 ${accounts.length} akun tersimpan`, 'system');
+                document.getElementById('phone-input').focus();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+
+        })();
+    </script>
+</body>
+</html>
