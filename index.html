@@ -1,0 +1,259 @@
+#!/usr/bin/env node
+/**
+ * TOMORO COFFEE - Advanced Version with SMS & WhatsApp
+ * Optimized for Termux
+ */
+
+const axios = require('axios');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const readline = require('readline');
+
+const BASE_URL = 'https://api-service.tomoro-coffee.id';
+const TOKEN_PATH = path.join(__dirname, 'tomoro_account.json');
+const REFERRAL_CODE = "0M898G";
+
+// Colors
+const colors = {
+    reset: '\x1b[0m',
+    green: '\x1b[32m',
+    red: '\x1b[31m',
+    yellow: '\x1b[33m',
+    cyan: '\x1b[36m',
+    magenta: '\x1b[35m',
+    orange: '\x1b[38;5;214m'
+};
+
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+const ask = (q) => new Promise(r => rl.question(q, r));
+
+function clearScreen() {
+    console.clear();
+    console.log(colors.orange + '╔══════════════════════════════════════════════════════╗');
+    console.log('║           TOMORO COFFEE - ADVANCED EDITION          ║');
+    console.log('╚══════════════════════════════════════════════════════╝' + colors.reset);
+    console.log();
+}
+
+function logSuccess(text) { console.log(colors.green + '✅ ' + text + colors.reset); }
+function logError(text) { console.log(colors.red + '❌ ' + text + colors.reset); }
+function logInfo(text) { console.log(colors.cyan + 'ℹ️  ' + text + colors.reset); }
+function logWarning(text) { console.log(colors.yellow + '⚠️  ' + text + colors.reset); }
+
+// ================== HEADERS & BYPASS ==================
+function generateHeaders(token = "") {
+    const revisions = ["3.4.1", "3.5.0", "3.5.1"];
+    const devices = [
+        "5FAE3B0D-7DA9-4FBB-B820-3A281E3F2930",
+        "8C4B3A2D-1E9F-4C7A-B825-6D3F2E1A5B9C",
+        "A8F7D2E1-9B3C-4D5E-8F2A-1C6B7D9E0F3A"
+    ];
+
+    return {
+        "ucde": "t698",
+        "Accept": "application/json, text/plain, */*",
+        "appLanguage": "in",
+        "longitude": "106.8456",
+        "revision": revisions[Math.floor(Math.random() * revisions.length)],
+        "latitude": "-6.2088",
+        "countryCode": "id",
+        "deviceCode": devices[Math.floor(Math.random() * devices.length)],
+        "Accept-Language": "id-ID;q=1.0",
+        "token": token,
+        "Content-Type": "application/json",
+        "User-Agent": `TomoroCoffee/3.5.1 (iPhone; iOS 18.1; Scale/3.00)`,
+        "wToken": generateWToken(),
+        "timeZone": "Asia/Jakarta",
+        "appChannel": "ios"
+    };
+}
+
+function generateWToken() {
+    const tokens = [ /* masukkan token terbaru di sini */ 
+        "0003_9A7233690F306844AE241043BE42B46ACBD68C5FD5F18F593D69CC3BF36E6664B717983ACF9ACD38DEFE9A4C85B7221D8C753D51CD7Ah3IKixmFFK+dotouyH8ma5ZEMOPps44MnzrE5pFKRz/Wb97V3+MpKV1EHH/FTEp4kcnhvq6F61q3BJm8vuLgl2VKoFZjtpr9K8TwMXmEaHtdX8VexBmN2mdJrU2GcrxNSaLqC++Czaw7TkZAfPIdV47fvJcF49YrjP+cvr+YSPQxxY3FPe9yAvPc5JcooQUxhr+CRzKQJGkWTzFISzsG5cR57JASqsTy12+c9UGBuRrZeAPKCz+WrTkMtZrTse3VrdS605RW+l9s9R/9sSJEKeOdTc+tm3Kok1JSh7BqA+kidzoPG/GskjAz4xsP2iF3B1yMlMGHg8IGwpEta7BKOX1acnj3TEVtgg0koHmO9qRdm3cioKupLLT7WLZ4D2Q23RRSCOZcu4MgKqT4TBacXOvr3YCiY4DmGw9kmhC3RtGdc5wKOuXasxqU6Ni4/WhceP5qINa+A8XgC0iDOe2g3w==_fHx8"
+    ];
+    return tokens[0];
+}
+
+function createClient(token = "") {
+    const client = axios.create({
+        baseURL: BASE_URL,
+        timeout: 30000,
+        headers: generateHeaders(token)
+    });
+
+    client.interceptors.request.use(async (config) => {
+        const delay = Math.floor(Math.random() * 1800) + 800;
+        console.log(colors.yellow + `⏳ Delay ${delay}ms...` + colors.reset);
+        await new Promise(r => setTimeout(r, delay));
+        return config;
+    });
+
+    return client;
+}
+
+// ================== UTILITY ==================
+function md5(text) {
+    return crypto.createHash('md5').update(text).digest('hex');
+}
+
+function generateRandomEmail(phone) {
+    return `user${phone.slice(-6)}@${['gmail.com', 'yahoo.com'][Math.floor(Math.random()*2)]}`;
+}
+
+function generateRandomBirth() {
+    const year = 1990 + Math.floor(Math.random() * 15);
+    const month = String(Math.floor(Math.random() * 12) + 1).padStart(2, '0');
+    const day = String(Math.floor(Math.random() * 28) + 1).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+// ================== API ==================
+async function sendOTP(phone, channel = 'SMS') {
+    const client = createClient();
+    try {
+        logInfo(`Mengirim OTP via ${channel}...`);
+        const res = await client.get('/portal/app/member/sendMessage', {
+            params: { areaCode: '62', phone, verifyChannel: channel }
+        });
+        return res.data;
+    } catch (e) {
+        logError('Gagal kirim OTP');
+        console.log(e.response?.data || e.message);
+        return null;
+    }
+}
+
+async function verifyOTP(phone, code) {
+    const client = createClient();
+    try {
+        const res = await client.post('/portal/app/member/v2/verifySms', {
+            phoneArea: "62",
+            phone,
+            verifyCode: code
+        });
+        return res.data;
+    } catch (e) {
+        logError('Verifikasi OTP gagal');
+        return null;
+    }
+}
+
+async function registerAccount(phone, otpCode, email, birth, pin, nickname) {
+    const client = createClient();
+    const passwordHash = md5(pin);
+
+    const payload = {
+        type: 2,
+        gender: 1,
+        phoneArea: "62",
+        email,
+        invitationCode: REFERRAL_CODE,
+        nickname,
+        password: passwordHash,
+        birth,
+        phoneVerifyCode: otpCode,
+        phone
+    };
+
+    try {
+        const res = await client.post('/portal/app/member/v2/register', payload);
+        return res.data;
+    } catch (e) {
+        logError('Registrasi gagal');
+        console.log(e.response?.data || e.message);
+        return null;
+    }
+}
+
+// ================== MAIN MENU ==================
+async function daftarAkun() {
+    clearScreen();
+    console.log(colors.cyan + "📝 DAFTAR AKUN BARU" + colors.reset);
+
+    let phone = (await ask(colors.yellow + "📱 Nomor HP (08xx): " + colors.reset)).replace(/\D/g, '');
+
+    if (!phone.startsWith('08')) {
+        logError("Nomor harus diawali 08!");
+        await ask("Tekan Enter...");
+        return;
+    }
+
+    console.log(colors.yellow + "\nPilih Channel OTP:" + colors.reset);
+    console.log("1. SMS");
+    console.log("2. WhatsApp");
+    const ch = await ask("Pilih [1/2]: ");
+    const channel = ch === '2' ? 'WHATSAPP' : 'SMS';
+
+    const email = generateRandomEmail(phone);
+    const birth = generateRandomBirth();
+    const nickname = `user${phone.slice(-4)}`;
+    const pin = "112233";
+
+    logInfo(`Email: ${email}`);
+    logInfo(`Nickname: ${nickname}`);
+    logInfo(`Birth: ${birth}`);
+    logInfo(`PIN: ${pin}`);
+
+    const confirm = await ask(colors.yellow + "\nLanjut daftar? (y/n): " + colors.reset);
+    if (confirm.toLowerCase() !== 'y') return;
+
+    const otpRes = await sendOTP(phone, channel);
+    if (!otpRes || otpRes.code !== 0) return;
+
+    const otp = await ask(colors.yellow + "🔢 Masukkan OTP: " + colors.reset);
+
+    const verifyRes = await verifyOTP(phone, otp);
+    if (!verifyRes || verifyRes.code !== 0) {
+        logError("OTP tidak valid");
+        return;
+    }
+
+    const regRes = await registerAccount(phone, otp, email, birth, pin, nickname);
+
+    if (regRes && regRes.code === 0) {
+        logSuccess("🎉 AKUN BERHASIL DIBUAT!");
+        console.log(`📱 ${phone}`);
+        console.log(`👤 ${nickname}`);
+        console.log(`🎁 Referral: ${REFERRAL_CODE}`);
+
+        // Simpan akun
+        fs.writeFileSync(TOKEN_PATH, JSON.stringify({
+            token: regRes.data.token,
+            phone,
+            nickname,
+            pin
+        }, null, 2));
+    }
+}
+
+async function main() {
+    while (true) {
+        clearScreen();
+        console.log(colors.cyan + "1. 📝 Daftar Akun Baru" + colors.reset);
+        console.log(colors.cyan + "2. 🔍 Cek Akun Tersimpan" + colors.reset);
+        console.log(colors.cyan + "3. Keluar" + colors.reset);
+        console.log();
+
+        const pilihan = await ask(colors.yellow + "Pilih menu [1-3]: " + colors.reset);
+
+        if (pilihan === '1') await daftarAkun();
+        else if (pilihan === '2') {
+            if (fs.existsSync(TOKEN_PATH)) {
+                const data = JSON.parse(fs.readFileSync(TOKEN_PATH, 'utf8'));
+                logSuccess(`Akun tersimpan: ${data.phone} (${data.nickname})`);
+            } else {
+                logWarning("Belum ada akun tersimpan");
+            }
+            await ask("Tekan Enter...");
+        }
+        else if (pilihan === '3') {
+            console.log("👋 Terima kasih!");
+            rl.close();
+            break;
+        }
+    }
+}
+
+main().catch(console.error);
